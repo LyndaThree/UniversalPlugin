@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Universal Plugin</string>
+    <string name="plugin_description">Professional ATAK Universal Plugin Shell</string>
+    <string name="plugin_version">1.0.0</string>
+    
+    <!-- UI Strings -->
+    <string name="universal_plugin_title">Universal Plugin</string>
+    <string name="settings">Settings</string>
+    <string name="about">About</string>
+    <string name="help">Help</string>
+    
+    <!-- Feature Strings -->
+    <string name="network_status">Network Status</string>
+    <string name="location_services">Location Services</string>
+    <string name="data_sync">Data Sync</string>
+    <string name="preferences">Preferences</string>
+    
+    <!-- Status Messages -->
+    <string name="plugin_loaded">Universal Plugin Loaded</string>
+    <string name="plugin_ready">Plugin Ready for Use</string>
+    <string name="connection_established">Connection Established</string>
+    <string name="sync_complete">Synchronization Complete</string>
+</resources>

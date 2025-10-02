@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugin>
+    <extension
+        type="com.atakmap.android.maps.MapComponent"
+        impl="com.atak.universalplugin.core.UniversalPluginLifecycle"
+        singleton="true" />
+</plugin>

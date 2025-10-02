@@ -1,0 +1,181 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+// ATAK Universal Plugin - Updated for ATAK 5.3.0 + Android 14
+// 
+////////////////////////////////////////////////////////////////////////////////
+//file:noinspection GroovyUnusedAssignment
+
+buildscript {
+    ext.PLUGIN_VERSION = "1.0.0"
+    ext.ATAK_VERSION = "5.3.0"
+    ext.takdevVersion = '3.+'
+
+    def getValueFromPropertiesFile
+    def cl
+    cl = getValueFromPropertiesFile = { propFile, key ->
+        if (!propFile.isFile() || !propFile.canRead())
+            return null
+        def prop
+        prop = new Properties()
+        def reader = propFile.newReader()
+        try {
+            prop.load(reader)
+        } finally {
+            reader.close()
+        }
+        return prop.get(key)
+    }
+
+    def getProperty = { name, defValue ->
+        def prop = project.properties[name] ?:
+                getValueFromPropertiesFile(project.rootProject.file('local.properties'), name)
+        return (null == prop) ? defValue : prop
+    }
+
+    def urlKey = 'takrepo.url'
+    ext.isDevKitEnabled = { ->
+        return getProperty(urlKey, null) != null
+    }
+
+    ext.takrepoUrl = getProperty(urlKey, 'https://localhost/')
+    ext.takrepoUser = getProperty('takrepo.user', 'invalid')
+    ext.takrepoPassword = getProperty('takrepo.password', 'invalid')
+    ext.takdevPlugin = getProperty('takdev.plugin', "/Users/bradleyquam/Documents/ATAK Tokens/AndroidTacticalAssaultKit-CIV-main/atak-gradle-takdev/build/libs/atak-gradle-takdev-2.4.1.jar")
+
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.11.1'
+        if(isDevKitEnabled()) {
+            classpath "com.atakmap.gradle:atak-gradle-takdev:${takdevVersion}"
+        } else {
+            classpath files(takdevPlugin)
+        }
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+apply plugin: 'com.android.application'
+apply plugin: 'atak-takdev-plugin'
+
+// Version helper functions
+static def getVersionCode() {
+    return 1
+}
+
+static def getVersionName() {
+    return new Date().format('yyyyMMdd-HHmmss')
+}
+
+android {
+    namespace 'com.atak.universalplugin'
+    compileSdk 35
+    buildToolsVersion "35.0.0"
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    lintOptions {
+        checkReleaseBuilds true
+        abortOnError false
+    }
+
+    signingConfigs {
+        debug {
+            // Use default debug keystore
+            def debugKeystore = file("${System.getProperty('user.home')}/.android/debug.keystore")
+            if (debugKeystore.exists()) {
+                storeFile debugKeystore
+                storePassword "android"
+                keyAlias "androiddebugkey"
+                keyPassword "android"
+            } else {
+                println "Warning: Debug keystore not found at ${debugKeystore.path}"
+                println "Please create it with: keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'"
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+            matchingFallbacks = ['sdk']
+            signingConfig signingConfigs.debug
+        }
+        release {
+            minifyEnabled false
+            matchingFallbacks = ['odk']
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    flavorDimensions "application"
+
+    productFlavors {
+        civ {
+            getIsDefault().set(true)
+            dimension "application"
+            manifestPlaceholders = [atakApiVersion: "com.atakmap.app@" + ATAK_VERSION + ".CIV"]
+        }
+        mil {
+            dimension "application"
+            manifestPlaceholders = [atakApiVersion: "com.atakmap.app@" + ATAK_VERSION + ".MIL"]
+        }
+        gov {
+            dimension "application"
+            manifestPlaceholders = [atakApiVersion: "com.atakmap.app@" + ATAK_VERSION + ".CIV"]
+        }
+    }
+
+    packagingOptions {
+        resources {
+            excludes += ['META-INF/INDEX.LIST', 'META-INF/DEPENDENCIES']
+        }
+        jniLibs.useLegacyPackaging true
+    }
+
+    sourceSets {
+        main {
+            setProperty("archivesBaseName", "ATAK-Plugin-UniversalPlugin-" + PLUGIN_VERSION + "-" + getVersionName() + "-" + ATAK_VERSION)
+            defaultConfig.versionCode = getVersionCode()
+            defaultConfig.versionName = PLUGIN_VERSION + " (" + getVersionName() + ") - [" + ATAK_VERSION + "]"
+        }
+
+        debug.setRoot('build-types/debug')
+        release.setRoot('build-types/release')
+    }
+
+    defaultConfig {
+        minSdk 21
+        targetSdk 35
+        
+        ndk {
+            abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+        }
+    }
+    
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: '*.jar')
+    
+    // Minimal dependencies to avoid conflicts with ATAK
+    // ATAK provides most UI components, so we don't need AndroidX AppCompat
+    // Only include essential components that don't conflict
+}
